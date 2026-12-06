@@ -1,0 +1,2 @@
+import { Menu, Moon, Sun } from 'lucide-react';
+export default function Header({title,dark,onTheme,onMenu}:{title:string;dark:boolean;onTheme:()=>void;onMenu:()=>void}){return <header><button className="icon" onClick={onMenu} aria-label="Toggle sidebar"><Menu size={21}/></button><div className="header-title">{title}</div><span className="status">Demo mode</span><button className="icon" onClick={onTheme} aria-label="Toggle theme">{dark?<Sun size={20}/>:<Moon size={20}/>}</button></header>}

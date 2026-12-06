@@ -1,0 +1,5 @@
+import { BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid } from 'recharts';
+import {cities,metrics} from '@/lib/demo';
+export function Metrics(){return <div className="metrics">{metrics.map(([label,value])=><div className="panel metric" key={label}><span>{label}</span><strong>{value}</strong><small>Illustrative</small></div>)}</div>}
+export function RevenueChart(){return <div className="chart"><ResponsiveContainer width="100%" height={260}><BarChart data={cities} margin={{left:0,right:12}}><CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#7774"/><XAxis dataKey="city" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}}/><Tooltip contentStyle={{color:'#222'}}/><Bar dataKey="gmv" name="GMV (₹ lakh)" fill="#e23744" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>}
+export default function Dashboard(){return <div className="dashboard"><h1>Business overview</h1><p>Illustrative metrics, not live Snowflake data.</p><Metrics/><div className="panel"><h2>City revenue · ₹ lakh</h2><RevenueChart/></div></div>}
