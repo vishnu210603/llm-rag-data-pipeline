@@ -33,7 +33,8 @@ ALLOWED_ORIGINS = os.getenv(
     "http://localhost:3000,http://localhost:3001"
 ).split(",")
 
-EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+#EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 RAG_SAMPLE_SIZE = 500
 RAG_TOP_K = 8

@@ -18,6 +18,7 @@ data/
 # Python
 .venv/
 venv/
+.venv-prod/
 __pycache__/
 *.py[cod]
 .pytest_cache/

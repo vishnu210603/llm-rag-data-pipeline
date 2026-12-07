@@ -5,5 +5,5 @@ python-dotenv
 openai
 pandas
 numpy
-sentence-transformers
+fastembed==0.9.1
 sqlglot

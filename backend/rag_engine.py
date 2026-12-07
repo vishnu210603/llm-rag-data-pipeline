@@ -1,4 +1,3 @@
-
 import json
 import re
 import time
@@ -7,7 +6,7 @@ import threading
 from functools import lru_cache
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 
 from backend.config import (
     get_llm_client,
@@ -20,17 +19,72 @@ from backend.config import (
 from backend.database import execute_query
 
 
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
 CACHE_TTL = 900
+EMBEDDING_BATCH_SIZE = 16
+EMBEDDING_THREADS = 1
 
 _cache = None
 _cache_time = 0
 _cache_lock = threading.Lock()
 
 
+# ============================================================
+# EMBEDDING MODEL
+# ============================================================
+
 @lru_cache(maxsize=1)
 def get_embedding_model():
-    return SentenceTransformer(EMBEDDING_MODEL)
+    """
+    Load the lightweight FastEmbed model once per process.
+    Uses ONNX Runtime instead of PyTorch.
+    """
 
+    return TextEmbedding(
+        model_name=EMBEDDING_MODEL,
+        threads=EMBEDDING_THREADS
+    )
+
+
+def encode_texts(texts):
+    """
+    Generate normalized embeddings using FastEmbed.
+    """
+
+    if not texts:
+        raise ValueError("No texts provided for embedding.")
+
+    model = get_embedding_model()
+
+    vectors = np.asarray(
+        list(
+            model.embed(
+                texts,
+                batch_size=EMBEDDING_BATCH_SIZE
+            )
+        ),
+        dtype=np.float32
+    )
+
+    norms = np.linalg.norm(
+        vectors,
+        axis=1,
+        keepdims=True
+    )
+
+    normalized_vectors = (
+        vectors / np.maximum(norms, 1e-12)
+    )
+
+    return normalized_vectors
+
+
+# ============================================================
+# REVIEW LOADING AND CACHING
+# ============================================================
 
 def load_reviews():
     global _cache, _cache_time
@@ -52,7 +106,7 @@ def load_reviews():
                 COMMENT
             FROM ZOMATO.STAGING.STG_REVIEWS
             WHERE COMMENT IS NOT NULL
-            AND TRIM(COMMENT) != ''
+              AND TRIM(COMMENT) != ''
             ORDER BY HASH(REVIEW_ID)
             LIMIT {RAG_SAMPLE_SIZE}
             """,
@@ -67,35 +121,34 @@ def load_reviews():
             for review in reviews
         ]
 
-        model = get_embedding_model()
+        # Generate embeddings using FastEmbed
+        embeddings = encode_texts(texts)
 
-        embeddings = model.encode(
-            texts,
-            normalize_embeddings=True,
-            show_progress_bar=False
-        )
-
+        # Cache reviews and embeddings in memory
         _cache = (reviews, embeddings)
         _cache_time = time.monotonic()
 
         return _cache
 
 
+# ============================================================
+# SEMANTIC RETRIEVAL
+# ============================================================
+
 def retrieve_reviews(question):
+
     reviews, embeddings = load_reviews()
 
-    model = get_embedding_model()
+    # Generate normalized question embedding
+    question_embedding = encode_texts([question])[0]
 
-    question_embedding = model.encode(
-        [question],
-        normalize_embeddings=True
-    )[0]
-
+    # Dot product of normalized vectors = cosine similarity
     scores = np.dot(
         embeddings,
         question_embedding
     )
 
+    # Retrieve the most relevant reviews
     indices = np.argsort(scores)[::-1][:RAG_TOP_K]
 
     return [
@@ -110,7 +163,12 @@ def retrieve_reviews(question):
     ]
 
 
+# ============================================================
+# QUESTION CLASSIFICATION
+# ============================================================
+
 def is_aggregate_question(question):
+
     pattern = (
         r"\b(major|most common|top|frequent|"
         r"distribution|percentage|how many|"
@@ -122,7 +180,12 @@ def is_aggregate_question(question):
     )
 
 
+# ============================================================
+# COMPLAINT STATISTICS
+# ============================================================
+
 def get_complaint_statistics():
+
     coverage = execute_query("""
         WITH enriched AS (
             SELECT *
@@ -141,7 +204,8 @@ def get_complaint_statistics():
     """)
 
     total_reviews = execute_query("""
-        SELECT COUNT(DISTINCT REVIEW_ID) AS total_reviews
+        SELECT
+            COUNT(DISTINCT REVIEW_ID) AS total_reviews
         FROM ZOMATO.STAGING.STG_REVIEWS
     """)
 
@@ -172,10 +236,15 @@ def get_complaint_statistics():
     total = total_reviews[0]["total_reviews"] or 0
 
     for topic in topics:
-        topic["percentage"] = round(
-            topic["complaint_count"] / negative * 100,
-            2
-        ) if negative else 0
+
+        topic["percentage"] = (
+            round(
+                topic["complaint_count"] / negative * 100,
+                2
+            )
+            if negative
+            else 0
+        )
 
     return {
         "total_reviews": total,
@@ -185,9 +254,21 @@ def get_complaint_statistics():
     }
 
 
+# ============================================================
+# RAG ANSWER GENERATION
+# ============================================================
+
 def answer_question(question):
+
+    question = question.strip()
+
+    if not question:
+        raise ValueError("Question cannot be empty.")
+
+    # Retrieve relevant review evidence
     sources = retrieve_reviews(question)
 
+    # Identify complaint-related questions
     complaint_question = bool(
         re.search(
             r"\b(complaints?|issues?|problems?|"
@@ -200,9 +281,11 @@ def answer_question(question):
 
     statistics = None
 
+    # Retrieve structured statistics when required
     if aggregate and complaint_question:
         statistics = get_complaint_statistics()
 
+    # Construct context for the LLM
     context = {
         "retrieved_reviews": sources,
         "complaint_statistics": statistics,
@@ -249,20 +332,31 @@ def answer_question(question):
             },
             {
                 "role": "user",
-                "content": json.dumps({
-                    "question": question,
-                    "context": context
-                }, default=str)
+                "content": json.dumps(
+                    {
+                        "question": question,
+                        "context": context
+                    },
+                    default=str
+                )
             }
         ]
     )
 
+    answer = response.choices[0].message.content
+
+    if not answer:
+        raise RuntimeError(
+            "The language model returned an empty response."
+        )
+
     return {
         "type": "rag",
         "question": question,
-        "answer": response.choices[0].message.content,
+        "answer": answer,
         "sources": sources,
         "statistics": statistics,
         "retrieved_count": len(sources),
         "model": GROQ_MODEL
     }
+
