@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+snowflake-connector-python
+python-dotenv
+openai
+pandas
+numpy
+sentence-transformers
+sqlglot

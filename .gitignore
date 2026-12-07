@@ -1,7 +1,6 @@
 # Environment variables and credentials
 .env
 .env.*
-**/.env
 !.env.example
 profiles.yml
 *.pem
@@ -13,6 +12,8 @@ profiles.yml
 
 # Raw datasets
 data/
+*.csv
+*.parquet
 
 # Python
 .venv/
@@ -28,25 +29,21 @@ airflow/logs/
 airflow/airflow.db
 airflow/airflow.cfg
 airflow/webserver_config.py
-# Airflow logs
-airflow/logs/
-logs/
 *.log
 
 # dbt
 target/
 dbt_packages/
-dbt.log
 .user.yml
 
-# AI generated files and caches
-*.parquet
+# AI models, embeddings and caches
 *.pkl
 *.npy
+*.onnx
+*.safetensors
+*.pt
+*.pth
 .cache/
-
-# Raw datasets - review before publishing
-data/
 
 # Next.js
 node_modules/
