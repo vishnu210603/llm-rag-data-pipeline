@@ -7,3 +7,4 @@ pandas
 numpy
 fastembed==0.9.1
 sqlglot
+cryptography

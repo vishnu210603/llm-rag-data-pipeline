@@ -1,19 +1,14 @@
 
-import snowflake.connector
-
 from datetime import date, datetime
 from decimal import Decimal
+
+import snowflake.connector
 
 from backend.config import SNOWFLAKE_CONFIG
 
 
-def get_connection():
-    return snowflake.connector.connect(
-        **SNOWFLAKE_CONFIG
-    )
+def serialize_value(value):
 
-
-def serialize(value):
     if isinstance(value, Decimal):
         return float(value)
 
@@ -24,11 +19,26 @@ def serialize(value):
 
 
 def execute_query(sql, params=None, max_rows=1000):
-    connection = get_connection()
-    cursor = connection.cursor()
+
+    connection = None
+    cursor = None
 
     try:
-        cursor.execute(sql, params)
+        connection = snowflake.connector.connect(
+            **SNOWFLAKE_CONFIG
+        )
+
+        cursor = connection.cursor()
+
+        cursor.execute("USE SECONDARY ROLES NONE")
+
+        if params is not None:
+            cursor.execute(sql, params)
+        else:
+            cursor.execute(sql)
+
+        if cursor.description is None:
+            return []
 
         columns = [
             column[0].lower()
@@ -39,12 +49,16 @@ def execute_query(sql, params=None, max_rows=1000):
 
         return [
             {
-                column: serialize(value)
+                column: serialize_value(value)
                 for column, value in zip(columns, row)
             }
             for row in rows
         ]
 
     finally:
-        cursor.close()
-        connection.close()
+
+        if cursor is not None:
+            cursor.close()
+
+        if connection is not None:
+            connection.close()

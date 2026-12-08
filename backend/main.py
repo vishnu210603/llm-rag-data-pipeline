@@ -1,12 +1,13 @@
 
 import logging
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from backend.config import ALLOWED_ORIGINS
 from backend.database import execute_query
+from backend.security import protect_api
 
 from backend.sql_engine import (
     answer_question as sql_answer
@@ -52,8 +53,7 @@ def root():
         "documentation": "/docs"
     }
 
-
-@app.get("/api/health")
+@app.get("/api/health", dependencies=[Depends(protect_api)])
 def health():
     try:
         execute_query("SELECT 1 AS status")
@@ -72,7 +72,7 @@ def health():
         )
 
 
-@app.get("/api/metrics")
+@app.get("/api/metrics", dependencies=[Depends(protect_api)])
 def metrics():
     try:
         result = execute_query("""
@@ -101,7 +101,7 @@ def metrics():
                     ) / NULLIF(COUNT(*), 0), 0
                 ) AS cancellation_rate
 
-            FROM FCT_ORDERS
+            FROM API_FCT_ORDERS
         """)
 
         return result[0]
@@ -115,7 +115,7 @@ def metrics():
         )
 
 
-@app.get("/api/dashboard")
+@app.get("/api/dashboard", dependencies=[Depends(protect_api)])
 def dashboard():
     try:
         cities = execute_query("""
@@ -145,7 +145,7 @@ def dashboard():
                 CUISINE,
                 COUNT(*) AS orders,
                 SUM(SALES_AMOUNT) AS revenue
-            FROM FCT_ORDERS
+            FROM API_FCT_ORDERS
             WHERE IS_DELIVERED = TRUE
             GROUP BY CUISINE
             ORDER BY revenue DESC
@@ -168,7 +168,7 @@ def dashboard():
         )
 
 
-@app.post("/api/chat/sql")
+@app.post("/api/chat/sql", dependencies=[Depends(protect_api)])
 def chat_sql(request: ChatRequest):
     try:
         return sql_answer(request.question)
@@ -188,7 +188,7 @@ def chat_sql(request: ChatRequest):
         )
 
 
-@app.post("/api/chat/rag")
+@app.post("/api/chat/rag", dependencies=[Depends(protect_api)])
 def chat_rag(request: ChatRequest):
     try:
         return rag_answer(request.question)
@@ -200,3 +200,10 @@ def chat_rag(request: ChatRequest):
             status_code=500,
             detail="Customer intelligence query failed."
         )
+
+
+@app.get("/api/live")
+def liveness():
+    return {
+        "status": "alive"
+    }

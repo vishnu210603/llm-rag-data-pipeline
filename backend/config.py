@@ -1,51 +1,125 @@
 
 import os
 from pathlib import Path
+from functools import lru_cache
+
 from dotenv import load_dotenv
 from openai import OpenAI
+from cryptography.hazmat.primitives import serialization
+
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(ROOT_DIR / "ai" / ".env")
+load_dotenv(
+    ROOT_DIR / "ai" / ".env",
+    interpolate=False
+)
+
+
+# -----------------------------------
+# Groq Configuration
+# -----------------------------------
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 GROQ_MODEL = "openai/gpt-oss-20b"
 
-SNOWFLAKE_CONFIG = {
-    "account": os.getenv("SNOWFLAKE_ACCOUNT"),
-    "user": os.getenv("SNOWFLAKE_USER"),
-    "password": os.getenv("SNOWFLAKE_PASSWORD"),
-    "warehouse": os.getenv("SNOWFLAKE_WAREHOUSE"),
-    "database": os.getenv("SNOWFLAKE_DATABASE", "ZOMATO"),
-    "schema": "MARTS",
-    "role": os.getenv(
-        "SNOWFLAKE_READ_ROLE",
-        "ZOMATO_READ_ROLE"
-    ),
-    "login_timeout": 30,
-    "session_parameters": {
-        "STATEMENT_TIMEOUT_IN_SECONDS": 60
-    }
-}
-
-ALLOWED_ORIGINS = os.getenv(
-    "ALLOWED_ORIGINS",
-    "http://localhost:3000,http://localhost:3001"
-).split(",")
-
-#EMBEDDING_MODEL = "all-MiniLM-L6-v2"
-EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-
-RAG_SAMPLE_SIZE = 500
-RAG_TOP_K = 8
-
 
 def get_llm_client():
-    if not GROQ_API_KEY:
-        raise RuntimeError("GROQ_API_KEY is missing")
-
     return OpenAI(
         api_key=GROQ_API_KEY,
         base_url="https://api.groq.com/openai/v1",
         timeout=60
     )
+
+
+# -----------------------------------
+# RSA Private Key Configuration
+# -----------------------------------
+
+@lru_cache(maxsize=1)
+def load_private_key():
+
+    key_path = Path(
+        os.environ["SNOWFLAKE_PRIVATE_KEY_PATH"]
+    )
+
+    if not key_path.is_absolute():
+        key_path = ROOT_DIR / key_path
+
+    passphrase = os.environ[
+        "SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"
+    ]
+
+    private_key = serialization.load_pem_private_key(
+        key_path.read_bytes(),
+        password=passphrase.encode("utf-8")
+    )
+
+    return private_key.private_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption()
+    )
+
+
+# -----------------------------------
+# Snowflake Configuration
+# -----------------------------------
+
+SNOWFLAKE_CONFIG = {
+    "account": os.environ["SNOWFLAKE_ACCOUNT"],
+
+    "user": os.getenv(
+        "SNOWFLAKE_API_USER",
+        "ZOMATO_API_USER"
+    ),
+
+    "role": os.getenv(
+        "SNOWFLAKE_API_ROLE",
+        "ZOMATO_API_ROLE"
+    ),
+
+    "warehouse": os.getenv(
+        "SNOWFLAKE_WAREHOUSE",
+        "ZOMATO_WH"
+    ),
+
+    "database": "ZOMATO",
+    "schema": "MARTS",
+
+    "authenticator": "SNOWFLAKE_JWT",
+    "private_key": load_private_key(),
+
+    "login_timeout": 30,
+
+    "enable_server_session_keep_alive_auto_detection": False,
+
+    "session_parameters": {
+        "STATEMENT_TIMEOUT_IN_SECONDS": 60
+    }
+}
+
+
+# -----------------------------------
+# CORS Configuration
+# -----------------------------------
+
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000,http://localhost:3001"
+    ).split(",")
+    if origin.strip()
+]
+
+
+# -----------------------------------
+# RAG Configuration
+# -----------------------------------
+
+EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+
+RAG_SAMPLE_SIZE = 500
+
+RAG_TOP_K = 8

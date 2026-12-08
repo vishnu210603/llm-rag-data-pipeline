@@ -59,3 +59,13 @@ next-env.d.ts
 .idea/
 .DS_Store
 Thumbs.db
+secrets/
+*.pem
+*.p8
+*.pub
+*.key
+
+
+# Local authentication utilities
+/generate_keys.py
+/test_api_connection.py
