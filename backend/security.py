@@ -55,7 +55,9 @@ def verify_api_key(request: Request):
 
 def enforce_rate_limit(request: Request):
 
-    is_chat = request.url.path.startswith("/api/chat")
+    is_chat = (
+    request.url.path.rstrip("/") == "/api/v2/chat"
+)
 
     bucket = "chat" if is_chat else "read"
 

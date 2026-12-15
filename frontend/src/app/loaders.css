@@ -1,0 +1,498 @@
+/* ==========================================
+   ANALYTICA LAB - LOADING DESIGN SYSTEM
+   ========================================== */
+
+/* APPLICATION LOADER */
+
+.al-app-loader {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 320px;
+    overflow: hidden;
+    background: #0e1729;
+    color: #ffffff;
+    isolation: isolate;
+}
+
+.al-loader-fullscreen {
+    min-height: 100dvh;
+}
+
+.al-loader-glow {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    max-width: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle,
+            rgba(99, 91, 255, .14),
+            transparent 65%);
+    pointer-events: none;
+    z-index: -1;
+    animation: al-breathe 4s ease-in-out infinite;
+}
+
+.al-loader-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 32px;
+    animation: al-enter 450ms ease-out;
+}
+
+.al-loader-logo-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 94px;
+    height: 94px;
+    margin-bottom: 12px;
+}
+
+.al-loader-logo {
+    display: grid;
+    place-items: center;
+    width: 66px;
+    height: 66px;
+    border-radius: 19px;
+    background: linear-gradient(145deg,
+            #938aff,
+            #635bff 60%,
+            #4f46e5);
+    box-shadow:
+        0 12px 40px rgba(99, 91, 255, .25),
+        inset 0 1px 1px rgba(255, 255, 255, .25);
+    animation: al-breathe 2.5s ease-in-out infinite;
+}
+
+.al-loader-orbit {
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(147, 138, 255, .15);
+    border-top-color: #a9a4ff;
+    border-radius: 50%;
+    animation: al-spin 2s linear infinite;
+}
+
+.al-loader-brand {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -1.7px;
+    line-height: 1.1;
+}
+
+.al-loader-brand span {
+    color: #a9a4ff;
+}
+
+.al-loader-tagline {
+    color: #8494ac;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 2px;
+}
+
+.al-loader-progress {
+    position: relative;
+    width: 160px;
+    height: 3px;
+    margin-top: 18px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #29364b;
+}
+
+.al-loader-progress span {
+    position: absolute;
+    width: 45%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg,
+            #635bff,
+            #b3adff);
+    animation: al-progress 1.6s ease-in-out infinite;
+}
+
+.al-loader-message {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.al-loader-footer {
+    position: absolute;
+    bottom: 24px;
+    color: #64748b;
+    font-size: 10px;
+    letter-spacing: .5px;
+}
+
+.al-loading-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.al-loading-dots i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: al-dot 1.4s ease-in-out infinite;
+}
+
+.al-loading-dots i:nth-child(2) {
+    animation-delay: 150ms;
+}
+
+.al-loading-dots i:nth-child(3) {
+    animation-delay: 300ms;
+}
+
+
+/* ==========================================
+   MODULE SKELETONS
+   ========================================== */
+
+.al-module-skeleton {
+    --al-skeleton-base: #edf1f6;
+    --al-skeleton-highlight: #f8fafc;
+
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    max-width: 1600px;
+    min-width: 0;
+    padding: 24px 28px;
+    margin: 0 auto;
+    animation: al-enter 250ms ease-out;
+}
+
+.dark .al-module-skeleton {
+    --al-skeleton-base: #243247;
+    --al-skeleton-highlight: #34445c;
+}
+
+.al-skeleton {
+    flex-shrink: 0;
+    border-radius: 5px;
+    background: linear-gradient(100deg,
+            var(--al-skeleton-base) 20%,
+            var(--al-skeleton-highlight) 50%,
+            var(--al-skeleton-base) 80%);
+    background-size: 220% 100%;
+    animation: al-shimmer 1.7s linear infinite;
+}
+
+.al-skeleton-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--lab-muted, #64748b);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.al-pulse-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #635bff;
+    animation: al-pulse 1.8s ease-in-out infinite;
+}
+
+.al-skeleton-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 4px;
+}
+
+.al-skeleton-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.al-skeleton-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--lab-border, #e3e8ef);
+    border-radius: 10px;
+    background: var(--lab-surface, #ffffff);
+}
+
+.al-skeleton-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 9px;
+    height: 190px;
+    padding-top: 18px;
+    border-bottom: 1px solid var(--lab-border, #e3e8ef);
+}
+
+.al-skeleton-bar {
+    flex: 1;
+    min-width: 0;
+    border-radius: 4px 4px 0 0;
+}
+
+.al-skeleton-table-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lab-border, #e3e8ef);
+}
+
+.al-skeleton-table-row:last-child {
+    border-bottom: 0;
+}
+
+
+/* ==========================================
+   AI INTELLIGENCE LOADER
+   ========================================== */
+
+.al-intelligence-loader {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    max-width: 560px;
+    padding: 16px 0;
+    animation: al-enter 250ms ease-out;
+}
+
+.al-intelligence-orb {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    color: #ffffff;
+    border-radius: 12px;
+    background: linear-gradient(135deg,
+            #635bff,
+            #a78bfa,
+            #6366f1,
+            #635bff);
+    background-size: 300% 300%;
+    animation: al-gradient 4s ease infinite;
+    box-shadow: 0 4px 18px rgba(99, 91, 255, .15);
+}
+
+.al-intelligence-content {
+    flex: 1;
+    min-width: 0;
+    padding-top: 2px;
+}
+
+.al-intelligence-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.al-shimmer-text {
+    color: var(--lab-text, #0a2540);
+    background: linear-gradient(100deg,
+            var(--lab-text, #0a2540) 25%,
+            #938aff 50%,
+            var(--lab-text, #0a2540) 75%);
+    background-size: 250% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: al-shimmer 2.4s linear infinite;
+}
+
+.al-elapsed {
+    color: var(--lab-muted, #64748b);
+    font-size: 10px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.al-intelligence-content p {
+    margin: 7px 0 12px;
+    color: var(--lab-muted, #64748b);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.al-intelligence-wave {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 20px;
+}
+
+.al-intelligence-wave span {
+    width: 3px;
+    height: 15px;
+    border-radius: 5px;
+    background: #8178ef;
+    transform-origin: center;
+    animation: al-wave 1.2s ease-in-out infinite;
+}
+
+
+/* ==========================================
+   ANIMATIONS
+   ========================================== */
+
+@keyframes al-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes al-breathe {
+
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: .85;
+    }
+
+    50% {
+        transform: scale(1.05);
+        opacity: 1;
+    }
+}
+
+@keyframes al-progress {
+    0% {
+        transform: translateX(-110%);
+    }
+
+    100% {
+        transform: translateX(240%);
+    }
+}
+
+@keyframes al-shimmer {
+    from {
+        background-position: 220% 0;
+    }
+
+    to {
+        background-position: -220% 0;
+    }
+}
+
+@keyframes al-gradient {
+
+    0%,
+    100% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+}
+
+@keyframes al-dot {
+
+    0%,
+    60%,
+    100% {
+        opacity: .35;
+        transform: translateY(0);
+    }
+
+    30% {
+        opacity: 1;
+        transform: translateY(-3px);
+    }
+}
+
+@keyframes al-wave {
+
+    0%,
+    100% {
+        transform: scaleY(.35);
+        opacity: .5;
+    }
+
+    50% {
+        transform: scaleY(1);
+        opacity: 1;
+    }
+}
+
+@keyframes al-pulse {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(99, 91, 255, .1);
+    }
+
+    50% {
+        box-shadow: 0 0 0 5px rgba(99, 91, 255, .12);
+    }
+}
+
+@keyframes al-enter {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+    .al-skeleton-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .al-module-skeleton {
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .al-skeleton-card {
+        padding: 12px;
+    }
+
+    .al-skeleton-chart {
+        height: 140px;
+        gap: 4px;
+    }
+
+    .al-loader-brand {
+        font-size: 28px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .al-app-loader *,
+    .al-module-skeleton *,
+    .al-intelligence-loader * {
+        animation: none !important;
+    }
+}

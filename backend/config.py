@@ -17,38 +17,64 @@ load_dotenv(
 
 
 # -----------------------------------
+# Environment Configuration
+# -----------------------------------
+
+APP_ENV = os.getenv(
+    "APP_ENV", "development"
+).lower()
+
+IS_PRODUCTION = APP_ENV == "production"
+
+
+# -----------------------------------
 # Groq Configuration
 # -----------------------------------
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+
 GROQ_MODEL = "openai/gpt-oss-20b"
 
 
 def get_llm_client():
+
+    if not GROQ_API_KEY:
+        raise RuntimeError(
+            "Groq API configuration unavailable"
+        )
+
     return OpenAI(
         api_key=GROQ_API_KEY,
         base_url="https://api.groq.com/openai/v1",
-        timeout=60
+        timeout=60,
+        max_retries=0
     )
 
 
 # -----------------------------------
-# RSA Private Key Configuration
+# Lazy RSA Private Key Configuration
 # -----------------------------------
 
 @lru_cache(maxsize=1)
 def load_private_key():
 
-    key_path = Path(
-        os.environ["SNOWFLAKE_PRIVATE_KEY_PATH"]
+    key_path_value = os.getenv(
+        "SNOWFLAKE_PRIVATE_KEY_PATH"
     )
+
+    passphrase = os.getenv(
+        "SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"
+    )
+
+    if not key_path_value or not passphrase:
+        raise RuntimeError(
+            "Snowflake credentials unavailable"
+        )
+
+    key_path = Path(key_path_value)
 
     if not key_path.is_absolute():
         key_path = ROOT_DIR / key_path
-
-    passphrase = os.environ[
-        "SNOWFLAKE_PRIVATE_KEY_PASSPHRASE"
-    ]
 
     private_key = serialization.load_pem_private_key(
         key_path.read_bytes(),
@@ -63,41 +89,51 @@ def load_private_key():
 
 
 # -----------------------------------
-# Snowflake Configuration
+# Lazy Snowflake Configuration
 # -----------------------------------
 
-SNOWFLAKE_CONFIG = {
-    "account": os.environ["SNOWFLAKE_ACCOUNT"],
+def get_snowflake_config():
 
-    "user": os.getenv(
-        "SNOWFLAKE_API_USER",
-        "ZOMATO_API_USER"
-    ),
+    account = os.getenv("SNOWFLAKE_ACCOUNT")
 
-    "role": os.getenv(
-        "SNOWFLAKE_API_ROLE",
-        "ZOMATO_API_ROLE"
-    ),
+    if not account:
+        raise RuntimeError(
+            "Snowflake account is not configured"
+        )
 
-    "warehouse": os.getenv(
-        "SNOWFLAKE_WAREHOUSE",
-        "ZOMATO_WH"
-    ),
+    return {
+        "account": account,
 
-    "database": "ZOMATO",
-    "schema": "MARTS",
+        "user": os.getenv(
+            "SNOWFLAKE_API_USER",
+            "ZOMATO_API_USER"
+        ),
 
-    "authenticator": "SNOWFLAKE_JWT",
-    "private_key": load_private_key(),
+        "role": os.getenv(
+            "SNOWFLAKE_API_ROLE",
+            "ZOMATO_API_ROLE"
+        ),
 
-    "login_timeout": 30,
+        "warehouse": os.getenv(
+            "SNOWFLAKE_WAREHOUSE",
+            "ZOMATO_WH"
+        ),
 
-    "enable_server_session_keep_alive_auto_detection": False,
+        "database": "ZOMATO",
+        "schema": "MARTS",
 
-    "session_parameters": {
-        "STATEMENT_TIMEOUT_IN_SECONDS": 60
+        "authenticator": "SNOWFLAKE_JWT",
+
+        "private_key": load_private_key(),
+
+        "login_timeout": 30,
+
+        "enable_server_session_keep_alive_auto_detection": False,
+
+        "session_parameters": {
+            "STATEMENT_TIMEOUT_IN_SECONDS": 60
+        }
     }
-}
 
 
 # -----------------------------------

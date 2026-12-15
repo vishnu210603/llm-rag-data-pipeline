@@ -1,18 +1,30 @@
-
 import { NextRequest, NextResponse } from "next/server";
 
 export const maxDuration = 60;
 
 const GET_ENDPOINTS = new Set([
-  "health",
-  "metrics",
-  "dashboard",
+  "v2/health",
+  "v2/overview",
+  "v2/sources",
+  "v2/freshness",
+  "v2/tools",
+  "v2/cities",
 ]);
 
 const POST_ENDPOINTS = new Set([
-  "chat/sql",
-  "chat/rag",
+  "v2/chat",
+  "v2/alerts",
+  "v2/forecast",
+  "v2/anomalies",
+  "v2/investigate",
+  "v2/incoming",
 ]);
+
+const CHAT_ENDPOINTS = new Set([
+  "v2/chat",
+]);
+
+const MAX_BODY_BYTES = 16384;
 
 type RouteContext = {
   params: Promise<{
@@ -20,33 +32,53 @@ type RouteContext = {
   }>;
 };
 
+function errorResponse(
+  detail: string,
+  status: number
+) {
+  return NextResponse.json(
+    { detail },
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    }
+  );
+}
+
 async function proxyRequest(
   request: NextRequest,
   context: RouteContext
 ) {
   const { path } = await context.params;
-  const endpoint = path.join("/");
 
+  const endpoint = path.join("/");
   const method = request.method;
 
   const allowed =
-    (method === "GET" && GET_ENDPOINTS.has(endpoint)) ||
-    (method === "POST" && POST_ENDPOINTS.has(endpoint));
+    (method === "GET" &&
+      GET_ENDPOINTS.has(endpoint)) ||
+    (method === "POST" &&
+      POST_ENDPOINTS.has(endpoint));
 
   if (!allowed) {
-    return NextResponse.json(
-      { detail: "Endpoint not available." },
-      { status: 404 }
+    return errorResponse(
+      "Endpoint not available.",
+      404
     );
   }
 
-  const backendUrl = process.env.BACKEND_API_URL;
-  const apiSecret = process.env.API_SECRET;
+  const backendUrl =
+    process.env.BACKEND_API_URL;
+
+  const apiSecret =
+    process.env.API_SECRET;
 
   if (!backendUrl || !apiSecret) {
-    return NextResponse.json(
-      { detail: "Backend configuration unavailable." },
-      { status: 503 }
+    return errorResponse(
+      "Backend configuration unavailable.",
+      503
     );
   }
 
@@ -54,40 +86,140 @@ async function proxyRequest(
     let body: string | undefined;
 
     if (method === "POST") {
-      const rawBody = await request.text();
-
-      if (Buffer.byteLength(rawBody, "utf8") > 16384) {
-        return NextResponse.json(
-          { detail: "Request is too large." },
-          { status: 413 }
-        );
-      }
-
-      let payload;
-
-      try {
-        payload = JSON.parse(rawBody);
-      } catch {
-        return NextResponse.json(
-          { detail: "Invalid JSON request." },
-          { status: 400 }
-        );
-      }
+      const contentType =
+        request.headers.get("content-type") || "";
 
       if (
-        typeof payload?.question !== "string" ||
-        !payload.question.trim() ||
-        payload.question.length > 2000
+        !contentType
+          .toLowerCase()
+          .includes("application/json")
       ) {
-        return NextResponse.json(
-          { detail: "Invalid question." },
-          { status: 400 }
+        return errorResponse(
+          "JSON content required.",
+          415
         );
       }
 
-      body = JSON.stringify({
-        question: payload.question.trim(),
-      });
+      const contentLength = Number(
+        request.headers.get("content-length") || 0
+      );
+
+      if (contentLength > MAX_BODY_BYTES) {
+        return errorResponse(
+          "Request is too large.",
+          413
+        );
+      }
+
+      const reader = request.body?.getReader();
+
+      if (!reader) {
+        return errorResponse(
+          "Request body required.",
+          400
+        );
+      }
+
+      const chunks: Uint8Array[] = [];
+      let received = 0;
+
+      try {
+        while (true) {
+          const { done, value } =
+            await reader.read();
+
+          if (done) break;
+
+          received += value.byteLength;
+
+          if (received > MAX_BODY_BYTES) {
+            await reader.cancel();
+
+            return errorResponse(
+              "Request is too large.",
+              413
+            );
+          }
+
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+
+      const rawBody = Buffer.concat(chunks)
+        .toString("utf8");
+
+      let payload: Record<string, unknown>;
+
+      try {
+        const parsed = JSON.parse(rawBody);
+
+        if (
+          !parsed ||
+          typeof parsed !== "object" ||
+          Array.isArray(parsed)
+        ) {
+          throw new Error("Invalid payload");
+        }
+
+        payload = parsed;
+      } catch {
+        return errorResponse(
+          "Invalid JSON request.",
+          400
+        );
+      }
+
+      if (CHAT_ENDPOINTS.has(endpoint)) {
+        const question = payload.question;
+
+        if (
+          typeof question !== "string" ||
+          !question.trim() ||
+          question.length > 2000
+        ) {
+          return errorResponse(
+            "Invalid question.",
+            400
+          );
+        }
+
+        if (endpoint === "v2/chat") {
+          const sessionId = payload.session_id;
+
+          if (
+            sessionId !== undefined &&
+            sessionId !== null &&
+            (
+              typeof sessionId !== "string" ||
+              !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+                sessionId
+              )
+            )
+          ) {
+            return errorResponse(
+              "Invalid session identifier.",
+              400
+            );
+          }
+
+          body = JSON.stringify({
+            question: question.trim(),
+            ...(sessionId
+              ? { session_id: sessionId }
+              : {}),
+          });
+        } else {
+          body = JSON.stringify({
+            question: question.trim(),
+          });
+        }
+      } else {
+        // V2 analytical requests are validated
+        // by their FastAPI Pydantic schemas.
+        body = JSON.stringify(payload);
+      }
     }
 
     const url =
@@ -112,7 +244,8 @@ async function proxyRequest(
       "Cache-Control": "no-store",
     });
 
-    const retryAfter = response.headers.get("Retry-After");
+    const retryAfter =
+      response.headers.get("Retry-After");
 
     if (retryAfter) {
       headers.set("Retry-After", retryAfter);
@@ -123,14 +256,27 @@ async function proxyRequest(
       headers,
     });
   } catch (error) {
-    console.error("Backend proxy request failed:", error);
+    console.error(
+      "Backend proxy request failed:",
+      error
+    );
 
-    return NextResponse.json(
-      {
-        detail:
-          "Backend temporarily unavailable. Please try again.",
-      },
-      { status: 502 }
+    if (
+      error instanceof Error &&
+      (
+        error.name === "TimeoutError" ||
+        error.name === "AbortError"
+      )
+    ) {
+      return errorResponse(
+        "Analysis timed out. Try a narrower question.",
+        504
+      );
+    }
+
+    return errorResponse(
+      "Backend temporarily unavailable. Please try again.",
+      502
     );
   }
 }

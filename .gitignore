@@ -69,3 +69,25 @@ secrets/
 # Local authentication utilities
 /generate_keys.py
 /test_api_connection.py
+# V2 local data
+data_v2/
+
+# Local development utilities
+/frontend_backups/
+/upgrade_frontend.py
+/configure_gemini.py
+
+# Local analytical databases
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.npz
+
+# Deployment preparation
+/deployment_assets/# Development backups
+*.bak
+*.backup
+/fix_production.py
+/deployment_assets/

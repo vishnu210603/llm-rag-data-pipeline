@@ -1,0 +1,784 @@
+/* ==========================================
+   ANALYTICA LAB
+   RESPONSIVE WORKSPACE ONBOARDING
+   ========================================== */
+
+.alt-tour-root {
+    --alt-accent: #635bff;
+    --alt-accent-hover: #5148e5;
+    --alt-ink: #0a2540;
+    --alt-muted: #53657a;
+    --alt-border: #e2e8f0;
+    --alt-surface: #ffffff;
+    --alt-soft: #f5f4ff;
+
+    position: fixed;
+    inset: 0;
+
+    z-index: 20000;
+
+    overflow: hidden;
+    isolation: isolate;
+
+    font-family: Inter, "Segoe UI", sans-serif;
+    color: var(--alt-ink);
+    line-height: 1.5;
+
+    -webkit-font-smoothing: antialiased;
+}
+
+.alt-tour-root *,
+.alt-tour-root *::before,
+.alt-tour-root *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   BACKDROP
+   ========================================== */
+
+.alt-backdrop {
+    position: absolute;
+    inset: 0;
+
+    background: rgba(5, 18, 35, .62);
+    backdrop-filter: blur(3px);
+
+    z-index: 0;
+}
+
+/* ==========================================
+   SIDEBAR SPOTLIGHT
+   ========================================== */
+
+.alt-spotlight {
+    position: fixed;
+
+    border: 2px solid #aaa6ff;
+    border-radius: 10px;
+
+    box-shadow:
+        0 0 0 9999px rgba(5, 18, 35, .67),
+        0 0 25px rgba(99, 91, 255, .45);
+
+    pointer-events: none;
+
+    z-index: 0;
+}
+
+.alt-interaction-blocker {
+    position: absolute;
+    inset: 0;
+
+    z-index: 1;
+}
+
+/* ==========================================
+   TUTORIAL CARD
+   ========================================== */
+
+.alt-tour-card {
+    position: fixed;
+
+    z-index: 2;
+
+    display: flex;
+    flex-direction: column;
+
+    width: 430px;
+
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+
+    min-width: 0;
+    min-height: 0;
+
+    padding: 0;
+
+    background: var(--alt-surface);
+    color: var(--alt-ink);
+
+    border: 1px solid var(--alt-border);
+    border-radius: 16px;
+
+    box-shadow:
+        0 30px 90px rgba(5, 18, 35, .28),
+        0 8px 25px rgba(5, 18, 35, .12);
+
+    overflow: hidden;
+    overflow-wrap: anywhere;
+
+    outline: none;
+
+    transform: translateY(-50%);
+
+    animation: alt-enter .18s ease-out;
+}
+
+/*
+  Both positioning modes use the same vertical
+  centering. Horizontal placement is calculated
+  safely in WorkspaceTour.tsx.
+*/
+
+.alt-tour-card.centered,
+.alt-tour-card.anchored {
+    transform: translateY(-50%);
+}
+
+@keyframes alt-enter {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* ==========================================
+   FIXED HEADER
+   ========================================== */
+
+.alt-tour-header {
+    flex: 0 0 auto;
+
+    padding: 20px 24px 15px;
+
+    background: var(--alt-surface);
+
+    border-bottom: 1px solid #edf0f5;
+}
+
+.alt-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+
+    margin-bottom: 16px;
+}
+
+.alt-header-label {
+    color: #697386;
+
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.2px;
+    line-height: 1.4;
+}
+
+/* ==========================================
+   CLOSE BUTTON
+   ========================================== */
+
+.alt-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 30px;
+    height: 30px;
+
+    padding: 0;
+
+    border: 0;
+    border-radius: 7px;
+
+    background: #f3f5f9;
+    color: #697386;
+
+    cursor: pointer;
+
+    transition:
+        background .15s ease,
+        color .15s ease;
+}
+
+.alt-close:hover {
+    background: #e9ecf3;
+    color: var(--alt-ink);
+}
+
+/* ==========================================
+   PROGRESS INDICATOR
+   ========================================== */
+
+.alt-progress {
+    display: flex;
+    align-items: center;
+
+    gap: 5px;
+
+    width: 100%;
+
+    margin-bottom: 10px;
+}
+
+.alt-progress span {
+    flex: 1;
+
+    height: 4px;
+
+    background: #e6e9f1;
+
+    border-radius: 4px;
+
+    transition: background .2s ease;
+}
+
+.alt-progress span.complete {
+    background: var(--alt-accent);
+}
+
+.alt-step-counter {
+    color: #8792a2;
+
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: .7px;
+}
+
+/* ==========================================
+   SCROLLABLE TUTORIAL CONTENT
+   ========================================== */
+
+.alt-tour-body {
+    flex: 1 1 auto;
+
+    min-height: 0;
+    min-width: 0;
+
+    padding: 22px 24px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    overscroll-behavior: contain;
+
+    scrollbar-width: thin;
+    scrollbar-color: #c5c2ee transparent;
+
+    -webkit-overflow-scrolling: touch;
+}
+
+.alt-tour-body::-webkit-scrollbar {
+    width: 5px;
+}
+
+.alt-tour-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.alt-tour-body::-webkit-scrollbar-thumb {
+    background: #c5c2ee;
+    border-radius: 8px;
+}
+
+/* ==========================================
+   STEP ICON
+   ========================================== */
+
+.alt-tour-icon {
+    display: grid;
+    place-items: center;
+
+    width: 54px;
+    height: 54px;
+
+    margin: 0 0 17px;
+
+    background: #eeedff;
+    color: var(--alt-accent);
+
+    border-radius: 13px;
+}
+
+.alt-tour-icon svg {
+    flex-shrink: 0;
+}
+
+/* ==========================================
+   TITLE AND DESCRIPTION
+   ========================================== */
+
+.alt-tour-subtitle {
+    color: var(--alt-accent);
+
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: 1px;
+
+    margin-bottom: 7px;
+}
+
+.alt-tour-card h2 {
+    margin: 0 0 12px;
+
+    color: var(--alt-ink);
+
+    font-size: 25px;
+    font-weight: 700;
+
+    line-height: 1.25;
+    letter-spacing: -.8px;
+}
+
+.alt-description {
+    margin: 0 0 19px;
+
+    color: var(--alt-muted);
+
+    font-size: 13px;
+    line-height: 1.75;
+}
+
+/* ==========================================
+   STEP INSTRUCTIONS
+   ========================================== */
+
+.alt-instructions {
+    display: flex;
+    flex-direction: column;
+
+    gap: 11px;
+
+    margin-bottom: 20px;
+}
+
+.alt-instructions>div {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 9px;
+
+    color: var(--alt-ink);
+
+    font-size: 12px;
+    line-height: 1.65;
+}
+
+.alt-instructions svg {
+    flex-shrink: 0;
+
+    margin-top: 3px;
+
+    color: var(--alt-accent);
+}
+
+.alt-instructions span {
+    min-width: 0;
+}
+
+/* ==========================================
+   CONTEXTUAL TIP
+   ========================================== */
+
+.alt-tip {
+    display: flex;
+    align-items: flex-start;
+
+    gap: 10px;
+
+    padding: 13px;
+
+    background: var(--alt-soft);
+
+    border: 1px solid #e2dfff;
+    border-radius: 9px;
+}
+
+.alt-tip svg {
+    flex-shrink: 0;
+
+    margin-top: 1px;
+
+    color: var(--alt-accent);
+}
+
+.alt-tip p {
+    margin: 0;
+
+    color: #5148b8;
+
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* ==========================================
+   FIXED NAVIGATION FOOTER
+   ========================================== */
+
+.alt-tour-footer {
+    flex: 0 0 auto;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+
+    padding: 16px 24px;
+
+    margin: 0;
+
+    background: var(--alt-surface);
+
+    border-top: 1px solid #e8edf3;
+}
+
+/*
+  The footer is outside the scrollable body.
+
+  No sticky positioning, negative margins or
+  assumed card height are required.
+*/
+
+/* ==========================================
+   BUTTONS
+   ========================================== */
+
+.alt-primary,
+.alt-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    gap: 8px;
+
+    min-height: 39px;
+
+    padding: 10px 16px;
+
+    border: 1px solid transparent;
+    border-radius: 7px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 650;
+
+    line-height: 1.4;
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition:
+        background .15s ease,
+        color .15s ease;
+}
+
+.alt-primary {
+    background: var(--alt-accent);
+    color: #ffffff;
+}
+
+.alt-primary:hover {
+    background: var(--alt-accent-hover);
+}
+
+.alt-secondary {
+    background: transparent;
+    color: #697386;
+}
+
+.alt-secondary:hover {
+    background: #f5f7fa;
+    color: var(--alt-ink);
+}
+
+.alt-primary svg,
+.alt-secondary svg {
+    flex-shrink: 0;
+}
+
+.alt-tour-card button:focus-visible,
+.alt-tour-body:focus-visible {
+    outline: 2px solid #aaa6ff;
+    outline-offset: -2px;
+}
+
+/* ==========================================
+   WORKSPACE QUICK TOUR BUTTON
+   ========================================== */
+
+.lab-tour-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    gap: 7px;
+
+    padding: 7px 11px;
+
+    background: rgba(99, 91, 255, .08);
+    color: #635bff;
+
+    border: 1px solid rgba(99, 91, 255, .18);
+    border-radius: 7px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition: background .15s ease;
+}
+
+.lab-tour-button:hover {
+    background: rgba(99, 91, 255, .15);
+}
+
+.lab-tour-button svg {
+    flex-shrink: 0;
+}
+
+.dark .lab-tour-button {
+    color: #b5b1ff;
+}
+
+.dark .lab-tour-button:hover {
+    background: rgba(99, 91, 255, .22);
+}
+
+/* ==========================================
+   COMPACT LAPTOP VIEWPORTS
+   ========================================== */
+
+@media (max-height: 750px) {
+    .alt-tour-header {
+        padding: 15px 20px 12px;
+    }
+
+    .alt-header-row {
+        margin-bottom: 12px;
+    }
+
+    .alt-tour-body {
+        padding: 17px 20px;
+    }
+
+    .alt-tour-icon {
+        width: 44px;
+        height: 44px;
+
+        margin-bottom: 12px;
+    }
+
+    .alt-tour-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .alt-tour-card h2 {
+        font-size: 22px;
+
+        margin-bottom: 10px;
+    }
+
+    .alt-description {
+        line-height: 1.6;
+
+        margin-bottom: 13px;
+    }
+
+    .alt-instructions {
+        gap: 8px;
+
+        margin-bottom: 14px;
+    }
+
+    .alt-tip {
+        padding: 11px;
+    }
+
+    .alt-tour-footer {
+        padding: 13px 20px;
+    }
+}
+
+/* ==========================================
+   SHORT VIEWPORTS / HIGH BROWSER ZOOM
+   ========================================== */
+
+@media (max-height: 500px) {
+    .alt-tour-header {
+        padding: 10px 16px;
+    }
+
+    .alt-header-row {
+        margin-bottom: 8px;
+    }
+
+    .alt-progress {
+        margin-bottom: 6px;
+    }
+
+    .alt-tour-body {
+        padding: 12px 16px;
+    }
+
+    .alt-tour-icon {
+        width: 38px;
+        height: 38px;
+
+        margin-bottom: 9px;
+    }
+
+    .alt-tour-card h2 {
+        font-size: 20px;
+    }
+
+    .alt-tour-footer {
+        padding: 10px 16px;
+    }
+
+    .alt-primary,
+    .alt-secondary {
+        min-height: 34px;
+
+        padding: 8px 12px;
+    }
+}
+
+/*
+  For exceptionally short viewports, allow the
+  entire dialog to scroll so its fixed sections
+  cannot consume all available space.
+*/
+
+@media (max-height: 300px) {
+    .alt-tour-card {
+        display: block;
+
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .alt-tour-body {
+        overflow: visible;
+    }
+}
+
+/* ==========================================
+   TABLETS AND MOBILE
+   ========================================== */
+
+@media (max-width: 800px) {
+    .lab-tour-button {
+        padding: 7px;
+    }
+
+    .lab-tour-button span {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .alt-tour-card {
+        border-radius: 13px;
+    }
+
+    .alt-tour-header {
+        padding: 15px 16px 12px;
+    }
+
+    .alt-tour-body {
+        padding: 16px;
+    }
+
+    .alt-tour-icon {
+        width: 44px;
+        height: 44px;
+
+        margin-bottom: 13px;
+    }
+
+    .alt-tour-card h2 {
+        font-size: 21px;
+        letter-spacing: -.5px;
+    }
+
+    .alt-description {
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .alt-instructions {
+        gap: 9px;
+    }
+
+    .alt-tour-footer {
+        padding: 12px 16px;
+    }
+
+    .alt-primary,
+    .alt-secondary {
+        padding: 9px 12px;
+    }
+}
+
+@media (max-width: 300px) {
+    .alt-tour-card {
+        max-width: calc(100vw - 16px);
+    }
+
+    .alt-tour-footer {
+        flex-wrap: wrap;
+    }
+
+    .alt-primary,
+    .alt-secondary {
+        flex: 1 1 auto;
+    }
+}
+
+/* ==========================================
+   REDUCED MOTION ACCESSIBILITY
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .alt-tour-card {
+        animation: none;
+    }
+
+    .alt-tour-root *,
+    .lab-tour-button {
+        transition: none;
+    }
+}
+
+/* Prevent positioning flicker between tutorial steps */
+
+.alt-tour-card {
+    transition: none;
+    will-change: auto;
+}
+
+.alt-tour-card.anchored {
+    animation: none;
+}
+
+.alt-spotlight {
+    transition:
+        top 160ms ease-out,
+        left 160ms ease-out,
+        width 160ms ease-out,
+        height 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .alt-spotlight {
+        transition: none;
+    }
+}

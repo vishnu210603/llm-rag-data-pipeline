@@ -2,9 +2,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-import snowflake.connector
-
-from backend.config import SNOWFLAKE_CONFIG
+from backend.config import get_snowflake_config
 
 
 def serialize_value(value):
@@ -20,12 +18,15 @@ def serialize_value(value):
 
 def execute_query(sql, params=None, max_rows=1000):
 
+    import snowflake.connector
+
     connection = None
     cursor = None
 
     try:
+
         connection = snowflake.connector.connect(
-            **SNOWFLAKE_CONFIG
+            **get_snowflake_config()
         )
 
         cursor = connection.cursor()
@@ -57,8 +58,12 @@ def execute_query(sql, params=None, max_rows=1000):
 
     finally:
 
-        if cursor is not None:
-            cursor.close()
+        try:
 
-        if connection is not None:
-            connection.close()
+            if cursor is not None:
+                cursor.close()
+
+        finally:
+
+            if connection is not None:
+                connection.close()
